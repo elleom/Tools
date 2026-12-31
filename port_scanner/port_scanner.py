@@ -25,7 +25,7 @@ def get_banner(sock):
     return sock.recv(1024)
 
 
-def get_port_status(ip_address, port):
+def get_port_status(ip_address, port, verbose=False):
 
     try:
         sock = socket.socket()
@@ -39,11 +39,12 @@ def get_port_status(ip_address, port):
             print(f'[+] Open port {str(port)} \'s banner is hidden')
         sock.close()
     except TimeoutError or ConnectionError:
-        print(f' ... port {port} seems to be',
-              Fore.RED + 'CLOSED',
-              Fore.LIGHTWHITE_EX + 'or',
-              Fore.YELLOW + 'FILTERED'
-              + Style.RESET_ALL, sep=' ')
+        if verbose:
+            print(f' ... port {port} seems to be',
+                  Fore.RED + 'CLOSED',
+                  Fore.LIGHTWHITE_EX + 'or',
+                  Fore.YELLOW + 'FILTERED'
+                  + Style.RESET_ALL, sep=' ')
 
 
 def check_ip(target):
@@ -56,7 +57,7 @@ def check_ip(target):
         return target_ip
 
 
-def parse_scan_vars(targets, ports):
+def parse_scan_vars(targets, ports, verbose=False):
 
     (ports, is_range) = get_ports(ports)
 
@@ -67,15 +68,16 @@ def parse_scan_vars(targets, ports):
             if is_range:
                 print(f'[*] Scanning range {ports[0]}:{ports[1]}')
                 for port in range(int(ports[0]), int(ports[1])+1):
-                    get_port_status(ip_addr, port)
+                    get_port_status(ip_addr, port, verbose)
             else:
                 for port in ports:
-                    print(f'[*] Scanning port {port}', end='')
-                    get_port_status(ip_addr, int(port))
+                    if verbose:
+                        print(f'[*] Scanning port {port}', end='')
+                    get_port_status(ip_addr, int(port), verbose)
         except ConnectionError:
             if port == [ports[-1]]:
                 continue
-            else:
+            elif verbose:
                 print(f'[*] Port {port} seems to be closed or filtered')
 
 
@@ -84,6 +86,8 @@ def get_arguments():
     parser.add_argument('--target', dest='target_ip',
                         help="IP/s to target interface - !!! [split different ip using ',']")
     parser.add_argument('--port', dest='port', help="port/s to scan !!! [takes only one linear range. e.g 5/75]")
+    parser.add_argument('-v', '--verbose', dest='verbose', action='store_true',
+                        help="Show closed or filtered ports")
     options = parser.parse_args()
     if not options.target_ip and not options.url:
         parser.error("[!] Introduce target's IPV4 or URL")
@@ -99,6 +103,6 @@ if __name__ == '__main__':
         print('[!] MuiausOnTheWire :) is launching...')
     try:
         args = get_arguments()
-        parse_scan_vars(args.target_ip, args.port)
+        parse_scan_vars(args.target_ip, args.port, args.verbose)
     except KeyboardInterrupt:
         print('[-] Program terminated')
